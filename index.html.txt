@@ -1,0 +1,2228 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DNA Detective - บอร์ดเกมนักสืบดีเอ็นเอ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.12), transparent 35%),
+                radial-gradient(circle at 85% 80%, rgba(99, 102, 241, 0.12), transparent 35%);
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.25);
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- ==================== TOP NAVBAR ==================== -->
+    <header class="sticky top-0 z-30 glass-panel border-b border-slate-800/90 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-xl shadow-lg shadow-cyan-500/20">
+                    🧬
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+                        DNA <span class="text-cyan-400">DETECTIVE</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-400 leading-none">บอร์ดเกมสืบสวนพันธุกรรม</p>
+                </div>
+            </div>
+
+            <!-- Live Game Status Pill (Visible during match) -->
+            <div id="header-game-stats" class="hidden flex-wrap items-center gap-2 sm:gap-4">
+                <div id="header-room-pill" class="hidden px-3 py-1.5 rounded-xl bg-indigo-950/90 border border-indigo-500/40 flex items-center gap-1.5">
+                    <span class="text-[11px] text-indigo-300">ห้อง:</span>
+                    <span id="header-room-code" class="text-xs font-mono font-bold text-white">DNA-0000</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 flex items-center gap-2">
+                    <span class="text-xs text-slate-400">คดีที่:</span>
+                    <span id="header-round-badge" class="text-sm font-bold text-cyan-400">1 / 3</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 flex items-center gap-2">
+                    <span class="text-xs text-slate-400">การ์ดเหตุการณ์:</span>
+                    <span id="header-cycle-badge" class="text-xs sm:text-sm font-bold text-amber-400">รอบที่ 1 (0/3 คน)</span>
+                </div>
+                <button onclick="toggleRulesModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">
+                    📖 กติกา
+                </button>
+            </div>
+
+            <button id="header-rules-btn" onclick="toggleRulesModal()" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-cyan-300 transition">
+                📖 วิธีเล่น & กติกา
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTAINER ==================== -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-7">
+
+        <!-- ==================== SCREEN 1: LOBBY / SETUP ==================== -->
+        <section id="setup-screen" class="animate-pop max-w-4xl mx-auto">
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl border border-cyan-500/20">
+                <div class="text-center mb-6">
+                    <span class="inline-block px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-semibold mb-3">
+                        🔬 FORENSIC INVESTIGATION BOARD GAME
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-2">เตรียมทีมนักสืบเข้าสู่ห้องแล็บ</h2>
+                    <p class="text-slate-400 text-sm sm:text-base max-w-2xl mx-auto">
+                        รวบรวมหลักฐาน DNA ตัดผู้ต้องสงสัยทั้ง 18 คน และใช้ทักษะเฉพาะตัวเพื่อชิงปิดคดีให้ได้ก่อนใครใน 3 รอบ!
+                    </p>
+                </div>
+
+                <!-- Mode Switcher Tabs: Online Multiplayer vs Local / Solo AI -->
+                <div class="grid grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-slate-950/90 border border-slate-800 max-w-lg mx-auto mb-7">
+                    <button type="button" onclick="switchSetupMode('online')" id="tab-mode-online" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 shadow-lg">
+                        🌐 เล่นออนไลน์คนละเครื่อง
+                    </button>
+                    <button type="button" onclick="switchSetupMode('local')" id="tab-mode-local" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition text-slate-400 hover:text-white">
+                        📱 เล่นเครื่องเดียว / แข่งบอท
+                    </button>
+                </div>
+
+                <!-- PANEL A: ONLINE MULTIPLAYER SETUP & LOBBY -->
+                <div id="online-setup-panel" class="space-y-6">
+                    <!-- Step 1: Online Profile & Role (Shown before joining/creating room) -->
+                    <div id="online-entry-box" class="space-y-5">
+                        <div class="p-3.5 rounded-2xl bg-amber-950/50 border border-amber-500/40 text-amber-200 text-xs leading-relaxed">
+                            <strong class="text-amber-300">ℹ️ หมายเหตุสำหรับการเล่นข้ามเครื่อง:</strong> หน้าต่างพรีวิวนี้ทำงานแบบออฟไลน์ในเครื่องเดียว หากต้องการเล่นออนไลน์คนละเครื่องกับเพื่อนแบบสดๆ ต้องนำไฟล์ <code>dna_detective.html</code> ไปวางบนเว็บโฮสต์ (เช่น GitHub Pages / Netlify / Vercel) ที่เชื่อมฐานข้อมูลเรียลไทม์ครับ — ตอนนี้คุณสามารถกด <strong>"สร้างห้องใหม่"</strong> เพื่อเล่นกับบอท AI หรือสลับไปแท็บ <strong>"เล่นเครื่องเดียว / แข่งบอท"</strong> เพื่อผลัดกันเล่นกับเพื่อนได้เลย!
+                        </div>
+                        <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-700/80 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm font-bold text-cyan-400">1. ตั้งค่าโปรไฟล์นักสืบของคุณ</h3>
+                                <span id="online-conn-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400">
+                                    ⏳ กำลังเชื่อมต่อเซิร์ฟเวอร์...
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <div>
+                                    <label class="text-xs text-slate-400 block mb-1.5">ชื่อเล่นนักสืบของคุณ</label>
+                                    <input type="text" id="online-nickname" value="นักสืบตัวจริง" maxlength="18"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400"
+                                        placeholder="ใส่ชื่อเล่นของคุณ...">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-slate-400 block mb-1.5">สายอาชีพ & สกิลพิเศษ</label>
+                                    <select id="online-role-select" onchange="updateOnlineRolePreview()"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+                                        <option value="forensic">🔬 นักนิติวิทยาศาสตร์</option>
+                                        <option value="profiler">🧠 นักจิตวิทยาอาชญากรรม</option>
+                                        <option value="hacker">💻 แฮกเกอร์เจาะข้อมูล</option>
+                                        <option value="field">🕵️ ยอดนักสืบภาคสนาม</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div id="online-role-desc" class="text-xs text-slate-300 bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+                                <strong class="text-cyan-400">สแกน DNA คู่ขนาน:</strong> รับเบาะแส DNA ความจริงทันที 2 ข้อใน 1 เทิร์น (ใช้ได้ 1 ครั้ง/คดี)
+                            </div>
+                        </div>
+
+                        <!-- Create vs Join Cards -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Create Room -->
+                            <div class="p-5 rounded-2xl bg-gradient-to-br from-cyan-950/40 to-slate-900 border border-cyan-500/30 flex flex-col justify-between gap-4">
+                                <div>
+                                    <span class="text-xs font-bold text-cyan-400 uppercase">สำหรับหัวหน้าห้อง (Host)</span>
+                                    <h4 class="text-lg font-extrabold text-white mt-1">สร้างห้องสืบสวนใหม่</h4>
+                                    <p class="text-xs text-slate-400 mt-1">สร้างรหัสห้อง 4 หลักเพื่อส่งให้เพื่อนเข้าร่วมจากมือถือหรือคอมพิวเตอร์เครื่องอื่น (2-4 คน)</p>
+                                </div>
+                                <button type="button" onclick="createOnlineRoom()" id="btn-create-room" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-500/20 transition">
+                                    ➕ สร้างห้องใหม่
+                                </button>
+                            </div>
+
+                            <!-- Join Room -->
+                            <div class="p-5 rounded-2xl bg-gradient-to-br from-indigo-950/40 to-slate-900 border border-indigo-500/30 flex flex-col justify-between gap-4">
+                                <div>
+                                    <span class="text-xs font-bold text-indigo-400 uppercase">สำหรับผู้เข้าร่วม (Guest)</span>
+                                    <h4 class="text-lg font-extrabold text-white mt-1">เข้าร่วมห้องด้วยรหัส</h4>
+                                    <p class="text-xs text-slate-400 mt-1 mb-3">กรอกรหัสห้องที่ได้รับจากเพื่อน (เช่น DNA-4829 หรือเลข 4 หลัก)</p>
+                                    <input type="text" id="join-room-input" maxlength="10"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-indigo-500/40 text-center font-mono text-base font-bold uppercase tracking-widest text-white focus:outline-none focus:border-indigo-400"
+                                        placeholder="เช่น DNA-4829">
+                                </div>
+                                <button type="button" onclick="joinOnlineRoom()" id="btn-join-room" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/20 transition">
+                                    🚪 เข้าร่วมห้อง
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="online-error-box" class="hidden p-3 rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-200 text-xs text-center font-medium"></div>
+                    </div>
+
+                    <!-- Step 2: Synced Online Waiting Lobby (Shown after creating/joining room) -->
+                    <div id="online-lobby-box" class="hidden space-y-5 animate-pop">
+                        <div class="p-5 rounded-2xl bg-slate-900/95 border border-cyan-500/40 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div>
+                                <span class="text-xs font-bold text-cyan-400">รหัสห้องสืบสวนออนไลน์ (ส่งให้เพื่อนเพื่อเข้าห้อง)</span>
+                                <div class="flex items-center gap-3 mt-1">
+                                    <span id="lobby-room-code-display" class="text-2xl sm:text-3xl font-mono font-black tracking-wider text-white">DNA-0000</span>
+                                    <button type="button" onclick="copyRoomCode()" id="btn-copy-code" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-bold transition">
+                                        📋 คัดลอกรหัส
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="button" onclick="leaveOnlineRoom()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/80 hover:text-rose-300 border border-slate-700 text-xs font-semibold text-slate-300 transition">
+                                ออกจากห้อง
+                            </button>
+                        </div>
+
+                        <!-- Connected Players List -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="text-sm font-bold text-white">รายชื่อนักสืบในห้อง (<span id="lobby-player-count">1</span>/4 คน)</span>
+                                <span class="text-xs text-emerald-400 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> ซิงก์ข้อมูลเรียลไทม์
+                                </span>
+                            </div>
+                            <div id="lobby-players-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <!-- Dynamically populated connected players -->
+                            </div>
+                        </div>
+
+                        <!-- Host Controls vs Guest Waiting Status -->
+                        <div id="lobby-host-controls" class="hidden pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <button type="button" onclick="addBotToOnlineLobby()" id="btn-add-online-bot" class="w-full sm:w-auto px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold text-indigo-300 transition">
+                                🤖 เพิ่มบอท AI เข้าห้อง (+1)
+                            </button>
+                            <button type="button" onclick="startOnlineMatch()" id="btn-start-online-match" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:opacity-40 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition">
+                                🚀 เริ่มภารกิจสืบสวนทุกคน!
+                            </button>
+                        </div>
+
+                        <div id="lobby-guest-wait" class="hidden p-4 rounded-2xl bg-slate-900/80 border border-slate-800 text-center text-xs sm:text-sm text-slate-300">
+                            ⏳ รอหัวหน้าห้องกดปุ่ม <strong>"เริ่มภารกิจสืบสวน"</strong> หน้าจอเกมจะเริ่มพร้อมกันทุกเครื่องอัตโนมัติ...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL B: LOCAL / SOLO VS AI SETUP -->
+                <div id="local-setup-panel" class="hidden space-y-6">
+                    <!-- Player Count Selector -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-2.5">1. เลือกจำนวนผู้เล่นทั้งหมด (2 - 4 คน)</label>
+                        <div class="grid grid-cols-3 gap-3 max-w-md">
+                            <button type="button" onclick="setPlayerCount(2)" id="btn-count-2" class="count-btn py-3 rounded-2xl font-bold text-sm border transition bg-cyan-500/20 border-cyan-400 text-cyan-300 shadow-lg shadow-cyan-500/10">
+                                2 นักสืบ
+                            </button>
+                            <button type="button" onclick="setPlayerCount(3)" id="btn-count-3" class="count-btn py-3 rounded-2xl font-bold text-sm border transition bg-slate-900/80 border-slate-700 text-slate-400 hover:border-slate-500">
+                                3 นักสืบ
+                            </button>
+                            <button type="button" onclick="setPlayerCount(4)" id="btn-count-4" class="count-btn py-3 rounded-2xl font-bold text-sm border transition bg-slate-900/80 border-slate-700 text-slate-400 hover:border-slate-500">
+                                4 นักสืบ
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Player Cards Configuration -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-300 mb-3">2. ตั้งชื่อ เลือกโหมด (คน / บอท AI) และสายอาชีพนักสืบ</label>
+                        <div id="player-setup-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Dynamically rendered player config cards -->
+                        </div>
+                    </div>
+
+                    <!-- Start Game Button -->
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-800">
+                        <div class="text-xs text-slate-400 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span>พร้อมผู้ต้องสงสัย 18 รายชื่อ & การ์ดเหตุการณ์สุ่มทุกครบรอบ</span>
+                        </div>
+                        <button onclick="startGame()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-base sm:text-lg shadow-xl shadow-cyan-500/25 transition transform hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2">
+                            <span>เริ่มภารกิจสืบสวน (3 คดี)</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 2: ACTIVE GAME BOARD ==================== -->
+        <section id="game-screen" class="hidden space-y-5">
+
+            <!-- Case Briefing Banner -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-indigo-500/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span id="case-code-label" class="px-2.5 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-mono text-xs font-bold">#CASE-01</span>
+                        <span class="text-xs text-slate-400">เป้าหมาย: ค้นหาผู้ต้องสงสัยที่ตรงกับ DNA คนร้าย</span>
+                    </div>
+                    <h2 id="case-title" class="text-base sm:text-lg font-bold text-white">คดีโจรกรรมสูตรลับไวรัสชีวภาพ (Project Helix)</h2>
+                    <p id="case-desc" class="text-xs sm:text-sm text-slate-400 mt-0.5">ตัวอย่างไวรัสต้นแบบหายไปจากตู้เซฟนิรภัย พบเส้นผมและคราบชีวภาพตกอยู่ในที่เกิดเหตุ!</p>
+                </div>
+
+                <!-- Scoreboard Strip -->
+                <div id="scoreboard-container" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+                    <!-- Dynamically populated player score cards -->
+                </div>
+            </div>
+
+            <!-- Active Player Turn & Action Deck -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-cyan-500/30 shadow-xl">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+                    <!-- Current Player Info -->
+                    <div class="flex items-center gap-3.5">
+                        <div id="active-player-avatar" class="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-2xl shadow-inner">
+                            🔬
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span id="active-turn-badge" class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                    ตาเดินของคุณ
+                                </span>
+                                <span id="active-player-role" class="text-xs text-cyan-400 font-medium">นักนิติวิทยาศาสตร์</span>
+                            </div>
+                            <h3 id="active-player-name" class="text-lg sm:text-xl font-extrabold text-white mt-0.5">นักสืบคนที่ 1</h3>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons (1 Action per Turn) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <button id="btn-action-clue" onclick="actionDrawClue()" class="px-4 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:pointer-events-none text-slate-950 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20">
+                            <span>🧬</span>
+                            <span>เก็บหลักฐาน DNA (+1 เบาะแส)</span>
+                        </button>
+
+                        <button id="btn-action-skill" onclick="actionUseSkill()" class="px-4 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20">
+                            <span>⚡</span>
+                            <span id="btn-skill-text">ใช้สกิลประจำตัว (1 ครั้ง/คดี)</span>
+                        </button>
+
+                        <button id="btn-action-accuse" onclick="toggleAccuseMode()" class="px-4 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-rose-500/20">
+                            <span>🎯</span>
+                            <span>ยื่นฟ้องคนร้าย!</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Accuse Mode Warning Banner -->
+                <div id="accuse-mode-banner" class="hidden mt-3 p-3 rounded-xl bg-rose-950/80 border border-rose-500 flex items-center justify-between gap-3 animate-pop">
+                    <div class="flex items-center gap-2 text-xs sm:text-sm text-rose-200">
+                        <span class="text-lg">🚨</span>
+                        <span><strong>โหมดยื่นฟ้องทำงาน:</strong> คลิกเลือกการ์ดผู้ต้องสงสัยด้านล่างที่มั่นใจว่าเป็นคนร้าย (ทายถูก +3 แต้ม / ทายผิด -1 แต้ม)</span>
+                    </div>
+                    <button onclick="toggleAccuseMode()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white shrink-0">
+                        ยกเลิก
+                    </button>
+                </div>
+
+                <!-- Player's Private Clue Log -->
+                <div class="mt-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                            <span id="notebook-owner-label">🗂️ สมุดบันทึกหลักฐานลับของคุณ:</span>
+                            <span id="private-clue-count" class="px-2 py-0.5 rounded-full bg-slate-800 text-cyan-400 text-[11px]">0 ข้อ</span>
+                        </span>
+                        <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                            <span>💡 <strong>คลิกการ์ดผู้ต้องสงสัย</strong> เพื่อตัดออก (❌) หรือติดดาว (⭐)</span>
+                            <button onclick="autoFilterByClues()" class="text-cyan-400 hover:text-cyan-300 underline font-medium">
+                                ✨ กรองผู้บริสุทธิ์ตามเบาะแสอัตโนมัติ
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="private-clues-container" class="flex flex-wrap gap-2 min-h-[38px] p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                        <span class="text-xs text-slate-500 italic">ยังไม่มีเบาะแสส่วนตัว กดปุ่ม "เก็บหลักฐาน DNA" เพื่อเริ่มสืบสวน...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Suspects Board Header & Filter -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-base sm:text-lg font-extrabold text-white">ทำเนียบผู้ต้องสงสัย (18 คน)</h3>
+                    <span id="remaining-suspects-badge" class="px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-bold">
+                        เหลือผู้ต้องสงสัย: 18 คน
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2 text-xs">
+                    <button onclick="setSuspectFilter('ALL')" id="filter-all" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold transition">ทั้งหมด (18)</button>
+                    <button onclick="setSuspectFilter('ACTIVE')" id="filter-active" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold transition">ยังไม่ถูกตัดออก</button>
+                    <button onclick="setSuspectFilter('STARRED')" id="filter-starred" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold transition">ติดดาว ⭐</button>
+                </div>
+            </div>
+
+            <!-- 18 Suspects Grid -->
+            <div id="suspects-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                <!-- Dynamically rendered 18 suspect cards -->
+            </div>
+
+        </section>
+
+        <!-- ==================== SCREEN 3: FINAL VICTORY PODIUM ==================== -->
+        <section id="victory-screen" class="hidden animate-pop max-w-3xl mx-auto">
+            <div class="glass-panel rounded-3xl p-6 sm:p-10 text-center border border-amber-400/30 shadow-2xl">
+                <div class="text-5xl sm:text-6xl mb-3">🏆</div>
+                <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider">
+                    สรุปผลการสืบสวนครบทั้ง 3 คดี
+                </span>
+                <h2 id="winner-headline" class="text-2xl sm:text-4xl font-extrabold text-white mt-3 mb-2">
+                    สุดยอดนักสืบแห่งปี!
+                </h2>
+                <p class="text-slate-400 text-sm mb-8">อันดับคะแนนรวมของทีมนักสืบทั้งหมด</p>
+
+                <div id="final-leaderboard" class="space-y-3 text-left max-w-xl mx-auto mb-8">
+                    <!-- Dynamically populated final ranking -->
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="btn-play-again" onclick="handlePlayAgainClick()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-cyan-500/25 transition">
+                        🔄 เล่นใหม่อีกครั้ง
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Hidden textarea for reliable cross-iframe clipboard copy -->
+    <textarea id="clipboard-helper" class="fixed -top-96 left-0 opacity-0 pointer-events-none" readonly></textarea>
+
+    <!-- ==================== MODAL 1: PASS & PLAY PRIVACY SCREEN ==================== -->
+    <div id="privacy-modal" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-7 text-center border border-cyan-500/40 shadow-2xl animate-pop">
+            <div class="w-16 h-16 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-3xl mx-auto mb-4">
+                🔒
+            </div>
+            <span class="text-xs font-bold text-cyan-400 uppercase tracking-wider">หน้าจอป้องกันการแอบดูเบาะแส</span>
+            <h3 id="privacy-player-name" class="text-2xl font-extrabold text-white mt-1 mb-2">ส่งเครื่องให้: นักสืบคนที่ 2</h3>
+            <p class="text-sm text-slate-400 mb-6">
+                กรุณาส่งหน้าจอให้ผู้เล่นคนถัดไป เมื่อพร้อมแล้วกดปุ่มด้านล่างเพื่อเปิดดูสมุดโน้ตเบาะแสส่วนตัวของคุณ
+            </p>
+            <button onclick="confirmPrivacyTurn()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-base shadow-lg">
+                ฉันพร้อมแล้ว — เปิดหน้าจอสืบสวน
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: EVENT CARD DRAW ==================== -->
+    <div id="event-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div id="event-card-box" class="glass-panel max-w-md w-full rounded-3xl p-7 text-center border-2 border-amber-400 shadow-2xl animate-pop">
+            <div class="inline-block px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold mb-3">
+                ⚡ การ์ดเหตุการณ์ (จบครบรอบทุกคน)
+            </div>
+            <div id="event-icon" class="text-5xl my-3">🌪️</div>
+            <h3 id="event-title" class="text-2xl font-extrabold text-white mb-2">พยานปากเอกปรากฏตัว!</h3>
+            <p id="event-desc" class="text-sm text-slate-300 leading-relaxed mb-6">
+                พยานเห็นเหตุการณ์ยืนยันข้อมูลสำคัญ เปิดเผยเบาะแสส่วนกลางให้ผู้เล่นทุกคนทราบทันที!
+            </p>
+            <button id="btn-close-event" onclick="closeEventModal()" class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-base transition shadow-lg shadow-amber-500/20">
+                รับทราบ & ดำเนินการสืบสวนต่อ
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: ROUND RESULT / CULPRIT REVEAL ==================== -->
+    <div id="round-result-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-7 text-center border border-emerald-400/50 shadow-2xl animate-pop">
+            <div class="text-5xl mb-2">🎉</div>
+            <h3 id="round-result-title" class="text-2xl font-extrabold text-white mb-1">ปิดคดีสำเร็จ!</h3>
+            <p id="round-result-subtitle" class="text-sm text-emerald-300 font-semibold mb-5">นักสืบคนที่ 1 จับกุมคนร้ายได้ก่อนใคร (+3 แต้ม)</p>
+
+            <div id="revealed-culprit-card" class="bg-slate-900/90 border border-slate-700 rounded-2xl p-4 mb-6 text-left">
+                <!-- Dynamically filled culprit profile -->
+            </div>
+
+            <button id="btn-next-round" onclick="proceedAfterRoundResult()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-base transition shadow-lg">
+                เข้าสู่คดีถัดไป ➡️
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 4: ACTION / TURN FEEDBACK ==================== -->
+    <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-center border border-slate-700 shadow-2xl animate-pop">
+            <div id="feedback-icon" class="text-4xl mb-2">🔍</div>
+            <h3 id="feedback-title" class="text-xl font-extrabold text-white mb-2">ผลการสืบสวน</h3>
+            <div id="feedback-body" class="text-sm text-slate-300 mb-6 leading-relaxed"></div>
+            <button onclick="closeFeedbackModal()" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-sm transition">
+                จบตาเดิน & ส่งต่อเทิร์น
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 5: HOW TO PLAY / RULES ==================== -->
+    <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel max-w-2xl w-full rounded-3xl p-6 sm:p-8 border border-slate-700 shadow-2xl animate-pop my-8">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
+                <h3 class="text-xl font-extrabold text-white flex items-center gap-2">
+                    <span>📖</span> กติกาการเล่น DNA Detective
+                </h3>
+                <button onclick="toggleRulesModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <div class="space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed max-h-[65vh] overflow-y-auto pr-1">
+                <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <h4 class="font-bold text-cyan-400 mb-1">🎯 เป้าหมายของเกม</h4>
+                    <p>เกมแบ่งออกเป็น <strong>3 คดี (3 รอบใหญ่)</strong> ในแต่ละคดีจะมีคนร้ายตัวจริงซ่อนอยู่ในรายชื่อผู้ต้องสงสัย <strong>18 คน</strong> ผู้เล่นที่รวบรวมหลักฐานและยื่นฟ้องคนร้ายได้ถูกต้องก่อนใครจะได้รับคะแนนในคดีนั้น จบ 3 คดีใครมีคะแนนสูงสุดเป็นผู้ชนะ!</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <h4 class="font-bold text-emerald-400 mb-1">🕹️ ในตาเดินของคุณ (เลือกทำได้ 1 อย่าง)</h4>
+                    <ul class="list-disc list-inside space-y-1 text-slate-300">
+                        <li><strong>เก็บหลักฐาน DNA:</strong> สุ่มรับเบาะแสที่เป็นความจริงของคนร้าย 1 ข้อ (เช่น กรุ๊ปเลือด, สีผม, สถานที่ล่าสุด, ลักษณะเด่น)</li>
+                        <li><strong>ใช้สกิลประจำตัว (1 ครั้ง/คดี):</strong> ใช้ความสามารถพิเศษตามสายอาชีพนักสืบของคุณ</li>
+                        <li><strong>ยื่นฟ้องคนร้าย:</strong> เลือกชี้ตัวผู้ต้องสงสัย หากทายถูก <strong>รับทันที +3 แต้ม</strong> (ทายถูกตั้งแต่รอบแรกได้โบนัสเพิ่ม <strong>+1 แต้ม</strong>) แต่หากทายผิดจะถูกหัก <strong>-1 แต้ม</strong> และจบตาเดินทันที!</li>
+                    </ul>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <h4 class="font-bold text-amber-400 mb-1">⚡ การ์ดเหตุการณ์ (Event Cards)</h4>
+                    <p>ทุกครั้งที่ผู้เล่นทุกคนเดินครบ 1 รอบ ระบบจะจั่ว <strong>การ์ดเหตุการณ์</strong> 1 ใบ ซึ่งอาจช่วยให้การสืบสวนง่ายขึ้น (เช่น พยานเปิดเผยเบาะแสให้ทุกคน, ตัดผู้บริสุทธิ์ออก) หรือสร้างอุปสรรค (เช่น ไฟดับในห้องแล็บ, หลักฐานปนเปื้อน)</p>
+                </div>
+            </div>
+
+            <button onclick="toggleRulesModal()" class="w-full mt-6 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-sm transition">
+                เข้าใจแล้ว ลุยเลย!
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== GAME LOGIC & FIREBASE MULTIPLAYER SCRIPT ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 0. FIREBASE INITIALIZATION & AUTH
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dna-detective-default';
+        let db = null;
+        let auth = null;
+        let myUid = null;
+        let roomUnsubscribe = null;
+        let isLocalRoomFallback = false;
+        let localRoomData = null;
+
+        async function initFirebase() {
+            const badge = document.getElementById('online-conn-badge');
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    throw new Error('Offline mode');
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                myUid = auth.currentUser?.uid || ('user_' + Math.random().toString(36).slice(2, 10));
+                isLocalRoomFallback = false;
+                if (badge) {
+                    badge.textContent = '🟢 พร้อมเล่นออนไลน์';
+                    badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                }
+            } catch (err) {
+                console.warn('Firebase not configured, using instant local room fallback:', err);
+                myUid = 'user_' + Math.random().toString(36).slice(2, 10);
+                isLocalRoomFallback = true;
+                if (badge) {
+                    badge.textContent = '⚡ โหมดห้องจำลอง (สร้างห้องเล่นกับบอทได้ทันที)';
+                    badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                }
+            }
+        }
+
+        // ==========================================
+        // 1. DATA DEFINITIONS (18 SUSPECTS, ROLES, EVENTS, CASES)
+        // ==========================================
+        const ROLES = {
+            forensic: {
+                id: 'forensic',
+                name: 'นักนิติวิทยาศาสตร์',
+                icon: '🔬',
+                color: 'cyan',
+                skillName: 'สแกน DNA คู่ขนาน',
+                desc: 'รับเบาะแส DNA ความจริงทันที 2 ข้อใน 1 เทิร์น (ใช้ได้ 1 ครั้ง/คดี)'
+            },
+            profiler: {
+                id: 'profiler',
+                name: 'นักจิตวิทยาอาชญากรรม',
+                icon: '🧠',
+                color: 'purple',
+                skillName: 'วิเคราะห์โปรไฟล์ตัดตัวเลือก',
+                desc: 'ตัดผู้ต้องสงสัยที่บริสุทธิ์ออกให้ทันที 4 คน (ใช้ได้ 1 ครั้ง/คดี)'
+            },
+            hacker: {
+                id: 'hacker',
+                name: 'แฮกเกอร์เจาะข้อมูล',
+                icon: '💻',
+                color: 'emerald',
+                skillName: 'แฮกฐานข้อมูลวงจรปิด',
+                desc: 'เจาะข้อมูลสถานที่ล่าสุด + ลักษณะเด่นของคนร้ายทันที (ใช้ได้ 1 ครั้ง/คดี)'
+            },
+            field: {
+                id: 'field',
+                name: 'ยอดนักสืบภาคสนาม',
+                icon: '🕵️',
+                color: 'amber',
+                skillName: 'สัญชาตญาณ & โล่กันเหตุการณ์',
+                desc: 'รับเบาะแสทันที 1 ข้อ และป้องกันผลกระทบด้านลบจากการ์ดเหตุการณ์ในคดีนี้'
+            }
+        };
+
+        // 18 Diverse Suspects with 5 distinct attributes each
+        const SUSPECTS = [
+            { id: 1, name: 'ดร. อาทิตย์', job: 'นักพันธุศาสตร์', gender: 'ชาย', hair: 'ดำ', blood: 'A+', trait: 'สวมแว่นตา', location: 'ห้องแล็บ', skin: '#f1c27d', hairHex: '#1e293b' },
+            { id: 2, name: 'อลิซาเบธ', job: 'ภัณฑารักษ์', gender: 'หญิง', hair: 'ทอง', blood: 'O+', trait: 'สวมสร้อยคอ', location: 'คฤหาสน์', skin: '#ffdbac', hairHex: '#eab308' },
+            { id: 3, name: 'กัปตัน ภาคิน', job: 'กัปตันเรือ', gender: 'ชาย', hair: 'น้ำตาล', blood: 'B-', trait: 'ไว้หนวดเครา', location: 'ท่าเรือ', skin: '#e0ac69', hairHex: '#78350f' },
+            { id: 4, name: 'หมอแพรวา', job: 'ศัลยแพทย์', gender: 'หญิง', hair: 'ดำ', blood: 'AB+', trait: 'สวมแว่นตา', location: 'ห้องแล็บ', skin: '#ffdbac', hairHex: '#0f172a' },
+            { id: 5, name: 'วิคเตอร์', job: 'นักสะสมของเก่า', gender: 'ชาย', hair: 'ขาว', blood: 'O-', trait: 'มีรอยแผลเป็น', location: 'คฤหาสน์', skin: '#f1c27d', hairHex: '#e2e8f0' },
+            { id: 6, name: 'โรสแมรี่', job: 'นักข่าวสืบสวน', gender: 'หญิง', hair: 'แดง', blood: 'A+', trait: 'สวมหมวก', location: 'สถานีรถไฟ', skin: '#ffdbac', hairHex: '#dc2626' },
+            { id: 7, name: 'สารวัตรธนา', job: 'อดีตตำรวจ', gender: 'ชาย', hair: 'ดำ', blood: 'B+', trait: 'มีรอยแผลเป็น', location: 'สถานีรถไฟ', skin: '#c68642', hairHex: '#1e293b' },
+            { id: 8, name: 'มาดามโซเฟีย', job: 'นักธุรกิจอัญมณี', gender: 'หญิง', hair: 'ขาว', blood: 'AB-', trait: 'สวมสร้อยคอ', location: 'คฤหาสน์', skin: '#ffdbac', hairHex: '#f8fafc' },
+            { id: 9, name: 'ลีโอ', job: 'วิศวกรเคมี', gender: 'ชาย', hair: 'ทอง', blood: 'O+', trait: 'ไม่มีเครื่องประดับ', location: 'ห้องแล็บ', skin: '#f1c27d', hairHex: '#facc15' },
+            { id: 10, name: 'นีน่า', job: 'นักสมุทรศาสตร์', gender: 'หญิง', hair: 'น้ำตาล', blood: 'B-', trait: 'สวมหมวก', location: 'ท่าเรือ', skin: '#e0ac69', hairHex: '#92400e' },
+            { id: 11, name: 'คาร์ลอส', job: 'พ่อค้าสินค้าข้ามแดน', gender: 'ชาย', hair: 'ดำ', blood: 'O-', trait: 'ไว้หนวดเครา', location: 'ท่าเรือ', skin: '#c68642', hairHex: '#0f172a' },
+            { id: 12, name: 'คลาร่า', job: 'นักโบราณคดี', gender: 'หญิง', hair: 'แดง', blood: 'A-', trait: 'สวมแว่นตา', location: 'สถานีรถไฟ', skin: '#ffdbac', hairHex: '#b91c1c' },
+            { id: 13, name: 'ศาสตราจารย์เคน', job: 'นักฟิสิกส์', gender: 'ชาย', hair: 'ขาว', blood: 'AB+', trait: 'สวมแว่นตา', location: 'ห้องแล็บ', skin: '#f1c27d', hairHex: '#cbd5e1' },
+            { id: 14, name: 'เบลล่า', job: 'นักแสดงละครเวที', gender: 'หญิง', hair: 'ทอง', blood: 'B+', trait: 'สวมสร้อยคอ', location: 'สถานีรถไฟ', skin: '#ffdbac', hairHex: '#fde047' },
+            { id: 15, name: 'มาร์คัส', job: 'บอดี้การ์ดส่วนตัว', gender: 'ชาย', hair: 'น้ำตาล', blood: 'A+', trait: 'มีรอยแผลเป็น', location: 'คฤหาสน์', skin: '#8d5524', hairHex: '#451a03' },
+            { id: 16, name: 'ไอรีน', job: 'นักวิจัยไวรัส', gender: 'หญิง', hair: 'ดำ', blood: 'O+', trait: 'ไม่มีเครื่องประดับ', location: 'ห้องแล็บ', skin: '#f1c27d', hairHex: '#1e293b' },
+            { id: 17, name: 'ไซมอน', job: 'นายตรวจรถไฟ', gender: 'ชาย', hair: 'แดง', blood: 'B-', trait: 'สวมหมวก', location: 'สถานีรถไฟ', skin: '#ffdbac', hairHex: '#991b1b' },
+            { id: 18, name: 'จัสมิน', job: 'ผู้จัดการท่าเทียบเรือ', gender: 'หญิง', hair: 'น้ำตาล', blood: 'A-', trait: 'ไม่มีเครื่องประดับ', location: 'ท่าเรือ', skin: '#c68642', hairHex: '#78350f' }
+        ];
+
+        const CASES = [
+            {
+                code: '#CASE-01',
+                title: 'คดีโจรกรรมสูตรลับไวรัสชีวภาพ (Project Helix)',
+                desc: 'ตัวอย่างไวรัสต้นแบบหายไปจากตู้เซฟนิรภัย พบเส้นผมและคราบชีวภาพตกอยู่ในที่เกิดเหตุ!'
+            },
+            {
+                code: '#CASE-02',
+                title: 'คดีลักลอบขโมยเพชรบลูมูนในงานกาล่า',
+                desc: 'ไฟดับลงเพียง 10 วินาที เพชรล้ำค่าหายวับไปพร้อมร่องรอย DNA บนกระจกตู้โชว์!'
+            },
+            {
+                code: '#CASE-03',
+                title: 'คดีจารกรรมพิมพ์เขียวเตาปฏิกรณ์ควอนตัม',
+                desc: 'ข้อมูลลับระดับชาติถูกคัดลอกออกไป กล้องวงจรปิดจับภาพเงาผู้ต้องสงสัยได้เพียงบางส่วน!'
+            }
+        ];
+
+        const EVENT_CARDS = [
+            {
+                id: 'witness',
+                type: 'positive',
+                icon: '🗣️',
+                title: 'พยานปากเอกปรากฏตัว!',
+                desc: 'พยานเห็นเหตุการณ์ยืนยันข้อมูลสำคัญของคนร้าย เปิดเผยเบาะแสส่วนกลางให้ผู้เล่นทุกคนทราบทันที!',
+                apply: (state) => {
+                    const attrKeys = ['hair', 'location', 'trait', 'gender'];
+                    const key = attrKeys[Math.floor(Math.random() * attrKeys.length)];
+                    const clue = createClueObject(state.culprit, key, true);
+                    if (!state.publicClues.some(c => c.text === clue.text)) {
+                        state.publicClues.push(clue);
+                        state.players.forEach(p => {
+                            if (!p.clues.some(c => c.text === clue.text)) p.clues.push(clue);
+                        });
+                    }
+                }
+            },
+            {
+                id: 'db_sync',
+                type: 'positive',
+                icon: '🛰️',
+                title: 'ฐานข้อมูลตำรวจสากลอัปเดต!',
+                desc: 'ระบบ AI คัดกรองประวัติอาชญากรรม ตัดผู้ต้องสงสัยที่บริสุทธิ์ออกให้ผู้เล่นทุกคนทันทีคนละ 2 คน!',
+                apply: (state) => {
+                    state.players.forEach(p => {
+                        eliminateRandomInnocents(p, state.culprit.id, 2);
+                    });
+                }
+            },
+            {
+                id: 'power_outage',
+                type: 'negative',
+                icon: '🔌',
+                title: 'ไฟดับในห้องปฏิบัติการ!',
+                desc: 'ระบบวิเคราะห์ขัดข้อง! ผู้เล่นที่ไม่มีโล่ป้องกันจะเสียเบาะแสส่วนตัวล่าสุดไป 1 ข้อ (หากมี)',
+                apply: (state) => {
+                    state.players.forEach(p => {
+                        if (!p.hasEventShield && p.clues.length > 0) {
+                            for (let i = p.clues.length - 1; i >= 0; i--) {
+                                if (!p.clues[i].isPublic) {
+                                    p.clues.splice(i, 1);
+                                    break;
+                                }
+                            }
+                        }
+                    });
+                }
+            },
+            {
+                id: 'contaminated',
+                type: 'negative',
+                icon: '☣️',
+                title: 'หลักฐานในที่เกิดเหตุปนเปื้อน!',
+                desc: 'สารเคมีรั่วไหลทำให้การตรวจสอบล่าช้า ผู้เล่นทุกคนที่ไม่มีโล่ป้องกันถูกหัก -1 คะแนน (ขั้นต่ำ 0 แต้ม)',
+                apply: (state) => {
+                    state.players.forEach(p => {
+                        if (!p.hasEventShield && p.score > 0) {
+                            p.score = Math.max(0, p.score - 1);
+                        }
+                    });
+                }
+            },
+            {
+                id: 'anonymous_tip',
+                type: 'positive',
+                icon: '📩',
+                title: 'สายลับส่งข้อมูลกรุ๊ปเลือด!',
+                desc: 'ผลตรวจคราบเลือดจากแล็บลับส่งตรงถึงทุกคน เปิดเผยข้อมูลกรุ๊ปเลือดของคนร้ายทันที!',
+                apply: (state) => {
+                    const clue = createClueObject(state.culprit, 'blood', true);
+                    if (!state.publicClues.some(c => c.text === clue.text)) {
+                        state.publicClues.push(clue);
+                        state.players.forEach(p => {
+                            if (!p.clues.some(c => c.text === clue.text)) p.clues.push(clue);
+                        });
+                    }
+                }
+            }
+        ];
+
+        // ==========================================
+        // 2. GAME & ONLINE STATE
+        // ==========================================
+        let setupConfig = {
+            mode: 'online', // 'online' | 'local'
+            playerCount: 3,
+            players: [
+                { name: 'นักสืบ 1', isAI: false, role: 'forensic' },
+                { name: 'บอท อัลฟ่า', isAI: true, role: 'profiler' },
+                { name: 'บอท เบต้า', isAI: true, role: 'hacker' },
+                { name: 'บอท แกมมา', isAI: true, role: 'field' }
+            ]
+        };
+
+        let onlineSession = {
+            active: false,
+            roomCode: null,
+            hostUid: null,
+            lastSeenEventSeq: 0,
+            lastSeenRoundResultSeq: 0,
+            aiProcessingTurnKey: null
+        };
+
+        let gameState = {
+            round: 1,
+            maxRounds: 3,
+            turnCycle: 1,
+            turnsInCurrentCycle: 0,
+            currentPlayerIdx: 0,
+            culprit: null,
+            players: [],
+            publicClues: [],
+            accuseMode: false,
+            suspectFilter: 'ALL',
+            pendingFeedbackCallback: null
+        };
+
+        // ==========================================
+        // 3. SETUP SCREEN & ONLINE ROOM LOGIC
+        // ==========================================
+        function initSetupScreen() {
+            renderPlayerSetupCards();
+            updateOnlineRolePreview();
+        }
+
+        function switchSetupMode(mode) {
+            setupConfig.mode = mode;
+            const onlineTab = document.getElementById('tab-mode-online');
+            const localTab = document.getElementById('tab-mode-local');
+            const onlinePanel = document.getElementById('online-setup-panel');
+            const localPanel = document.getElementById('local-setup-panel');
+
+            if (mode === 'online') {
+                onlineTab.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 shadow-lg';
+                localTab.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition text-slate-400 hover:text-white';
+                onlinePanel.classList.remove('hidden');
+                localPanel.classList.add('hidden');
+            } else {
+                localTab.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 shadow-lg';
+                onlineTab.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition text-slate-400 hover:text-white';
+                localPanel.classList.remove('hidden');
+                onlinePanel.classList.add('hidden');
+            }
+        }
+
+        function updateOnlineRolePreview() {
+            const roleId = document.getElementById('online-role-select').value;
+            const roleObj = ROLES[roleId];
+            document.getElementById('online-role-desc').innerHTML = `
+                <strong class="text-cyan-400">${roleObj.skillName}:</strong> ${roleObj.desc}
+            `;
+        }
+
+        function showOnlineError(msg) {
+            const box = document.getElementById('online-error-box');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            setTimeout(() => box.classList.add('hidden'), 5000);
+        }
+
+        function getRoomDocRef(code) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'dna_rooms', code);
+        }
+
+        async function createOnlineRoom() {
+            const nickname = document.getElementById('online-nickname').value.trim() || 'นักสืบเจ้าบ้าน';
+            const roleId = document.getElementById('online-role-select').value;
+            const code = 'DNA-' + Math.floor(1000 + Math.random() * 9000);
+
+            if (!myUid) {
+                myUid = 'user_' + Math.random().toString(36).slice(2, 10);
+            }
+
+            const initialRoomData = {
+                roomCode: code,
+                status: 'lobby', // 'lobby' | 'playing' | 'finished'
+                hostUid: myUid,
+                createdAt: Date.now(),
+                round: 1,
+                maxRounds: 3,
+                turnCycle: 1,
+                turnsInCurrentCycle: 0,
+                currentPlayerIdx: 0,
+                culpritId: null,
+                publicClues: [],
+                eventSeq: 0,
+                lastEvent: null,
+                roundResultSeq: 0,
+                lastRoundResult: null,
+                players: [
+                    {
+                        uid: myUid,
+                        name: nickname,
+                        isAI: false,
+                        roleId: roleId,
+                        score: 0,
+                        clues: [],
+                        eliminatedIds: [],
+                        starredIds: [],
+                        skillUsed: false,
+                        hasEventShield: false
+                    }
+                ]
+            };
+
+            // Fallback: Instant Local Room (No server required)
+            if (isLocalRoomFallback || !db) {
+                localRoomData = initialRoomData;
+                onlineSession.active = true;
+                onlineSession.roomCode = code;
+                onlineSession.lastSeenEventSeq = 0;
+                onlineSession.lastSeenRoundResultSeq = 0;
+                handleOnlineRoomSnapshot(localRoomData);
+                return;
+            }
+
+            try {
+                await setDoc(getRoomDocRef(code), initialRoomData);
+                subscribeToOnlineRoom(code);
+            } catch (err) {
+                console.error(err);
+                showOnlineError('สร้างห้องไม่สำเร็จ กรุณาลองอีกครั้ง หรือสลับไปใช้โหมดเล่นเครื่องเดียว');
+            }
+        }
+
+        async function joinOnlineRoom() {
+            let rawInput = document.getElementById('join-room-input').value.trim().toUpperCase();
+            if (!rawInput) {
+                showOnlineError('กรุณากรอกรหัสห้องก่อนเข้าร่วม');
+                return;
+            }
+            if (/^\d{4}$/.test(rawInput)) {
+                rawInput = 'DNA-' + rawInput;
+            }
+
+            if (isLocalRoomFallback || !db) {
+                if (localRoomData && localRoomData.roomCode === rawInput) {
+                    onlineSession.active = true;
+                    onlineSession.roomCode = rawInput;
+                    handleOnlineRoomSnapshot(localRoomData);
+                    return;
+                }
+                showOnlineError('หน้าจอนี้ไม่ได้เชื่อมต่อเซิร์ฟเวอร์ออนไลน์ จึงไม่สามารถเข้าห้องจากเครื่องอื่นได้ กรุณากด "สร้างห้องใหม่" หรือสลับไปใช้แท็บ "เล่นเครื่องเดียว / แข่งบอท" ครับ');
+                return;
+            }
+
+            const nickname = document.getElementById('online-nickname').value.trim() || 'นักสืบผู้ร่วมทีม';
+            const roleId = document.getElementById('online-role-select').value;
+
+            try {
+                const ref = getRoomDocRef(rawInput);
+                const snap = await getDoc(ref);
+                if (!snap.exists()) {
+                    showOnlineError(`ไม่พบห้องรหัส "${rawInput}" กรุณาตรวจสอบรหัสอีกครั้ง`);
+                    return;
+                }
+
+                const data = snap.data();
+                const existingIdx = data.players.findIndex(p => p.uid === myUid);
+
+                if (existingIdx === -1) {
+                    if (data.status !== 'lobby') {
+                        showOnlineError('ห้องนี้เริ่มเกมไปแล้ว ไม่สามารถเข้าร่วมกลางคันได้');
+                        return;
+                    }
+                    if (data.players.length >= 4) {
+                        showOnlineError('ห้องนี้เต็มแล้ว (สูงสุด 4 คน)');
+                        return;
+                    }
+                    const updatedPlayers = [
+                        ...data.players,
+                        {
+                            uid: myUid,
+                            name: nickname,
+                            isAI: false,
+                            roleId: roleId,
+                            score: 0,
+                            clues: [],
+                            eliminatedIds: [],
+                            starredIds: [],
+                            skillUsed: false,
+                            hasEventShield: false
+                        }
+                    ];
+                    await updateDoc(ref, { players: updatedPlayers });
+                }
+
+                subscribeToOnlineRoom(rawInput);
+            } catch (err) {
+                console.error(err);
+                showOnlineError('เกิดข้อผิดพลาดในการเข้าห้อง');
+            }
+        }
+
+        function subscribeToOnlineRoom(code) {
+            if (roomUnsubscribe) roomUnsubscribe();
+            onlineSession.active = true;
+            onlineSession.roomCode = code;
+            onlineSession.lastSeenEventSeq = 0;
+            onlineSession.lastSeenRoundResultSeq = 0;
+
+            roomUnsubscribe = onSnapshot(getRoomDocRef(code), (snap) => {
+                if (!snap.exists()) {
+                    leaveOnlineRoom();
+                    return;
+                }
+                const data = snap.data();
+                handleOnlineRoomSnapshot(data);
+            }, (err) => {
+                console.error('Room sync error:', err);
+            });
+        }
+
+        function leaveOnlineRoom() {
+            if (roomUnsubscribe) {
+                roomUnsubscribe();
+                roomUnsubscribe = null;
+            }
+            onlineSession.active = false;
+            onlineSession.roomCode = null;
+            document.getElementById('online-lobby-box').classList.add('hidden');
+            document.getElementById('online-entry-box').classList.remove('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('header-game-stats').classList.add('hidden');
+            document.getElementById('header-room-pill').classList.add('hidden');
+            document.getElementById('header-rules-btn').classList.remove('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+        }
+
+        function copyRoomCode() {
+            const code = onlineSession.roomCode;
+            if (!code) return;
+            const helper = document.getElementById('clipboard-helper');
+            helper.value = code;
+            helper.select();
+            try {
+                document.execCommand('copy');
+                const btn = document.getElementById('btn-copy-code');
+                btn.textContent = '✅ คัดลอกแล้ว!';
+                setTimeout(() => { btn.textContent = '📋 คัดลอกรหัส'; }, 2000);
+            } catch (e) {
+                console.warn('Copy failed', e);
+            }
+        }
+
+        async function addBotToOnlineLobby() {
+            if (!onlineSession.active) return;
+
+            const botNames = ['บอท อัลฟ่า', 'บอท เบต้า', 'บอท แกมมา', 'บอท เดลต้า'];
+            const roleKeys = Object.keys(ROLES);
+
+            if (isLocalRoomFallback || !db) {
+                if (!localRoomData || localRoomData.players.length >= 4) return;
+                const botIdx = localRoomData.players.length;
+                localRoomData.players.push({
+                    uid: 'bot_' + Date.now() + '_' + botIdx,
+                    name: botNames[botIdx] || `บอท ${botIdx + 1}`,
+                    isAI: true,
+                    roleId: roleKeys[botIdx % roleKeys.length],
+                    score: 0,
+                    clues: [],
+                    eliminatedIds: [],
+                    starredIds: [],
+                    skillUsed: false,
+                    hasEventShield: false
+                });
+                handleOnlineRoomSnapshot(localRoomData);
+                return;
+            }
+
+            const ref = getRoomDocRef(onlineSession.roomCode);
+            const snap = await getDoc(ref);
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (data.hostUid !== myUid || data.players.length >= 4) return;
+
+            const botIdx = data.players.length;
+            const newBot = {
+                uid: 'bot_' + Date.now() + '_' + botIdx,
+                name: botNames[botIdx] || `บอท ${botIdx + 1}`,
+                isAI: true,
+                roleId: roleKeys[botIdx % roleKeys.length],
+                score: 0,
+                clues: [],
+                eliminatedIds: [],
+                starredIds: [],
+                skillUsed: false,
+                hasEventShield: false
+            };
+
+            await updateDoc(ref, { players: [...data.players, newBot] });
+        }
+
+        async function startOnlineMatch() {
+            if (!onlineSession.active) return;
+
+            if (isLocalRoomFallback || !db) {
+                if (!localRoomData || localRoomData.players.length < 2) return;
+                const payload = buildNewRoundPayload(1, localRoomData.players, true);
+                localRoomData = {
+                    ...localRoomData,
+                    status: 'playing',
+                    eventSeq: 0,
+                    lastEvent: null,
+                    roundResultSeq: 0,
+                    lastRoundResult: null,
+                    ...payload
+                };
+                handleOnlineRoomSnapshot(localRoomData);
+                return;
+            }
+
+            const ref = getRoomDocRef(onlineSession.roomCode);
+            const snap = await getDoc(ref);
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (data.hostUid !== myUid || data.players.length < 2) return;
+
+            const payload = buildNewRoundPayload(1, data.players, true);
+            await updateDoc(ref, {
+                status: 'playing',
+                eventSeq: 0,
+                lastEvent: null,
+                roundResultSeq: 0,
+                lastRoundResult: null,
+                ...payload
+            });
+        }
+
+        function buildNewRoundPayload(roundNum, existingPlayers, resetScores = false) {
+            const culprit = SUSPECTS[Math.floor(Math.random() * SUSPECTS.length)];
+            const updatedPlayers = existingPlayers.map(p => {
+                const tempPlayer = {
+                    ...p,
+                    score: resetScores ? 0 : (p.score || 0),
+                    clues: [],
+                    eliminatedIds: new Set(),
+                    starredIds: new Set(),
+                    skillUsed: false,
+                    hasEventShield: false
+                };
+                gameState.culprit = culprit;
+                const startClue = generateNewClueForPlayer(tempPlayer);
+                if (startClue) tempPlayer.clues.push(startClue);
+
+                return {
+                    uid: tempPlayer.uid,
+                    name: tempPlayer.name,
+                    isAI: tempPlayer.isAI,
+                    roleId: tempPlayer.roleId || tempPlayer.role.id,
+                    score: tempPlayer.score,
+                    clues: tempPlayer.clues,
+                    eliminatedIds: Array.from(tempPlayer.eliminatedIds),
+                    starredIds: Array.from(tempPlayer.starredIds),
+                    skillUsed: false,
+                    hasEventShield: false
+                };
+            });
+
+            return {
+                round: roundNum,
+                turnCycle: 1,
+                turnsInCurrentCycle: 0,
+                currentPlayerIdx: (roundNum - 1) % updatedPlayers.length,
+                culpritId: culprit.id,
+                publicClues: [],
+                players: updatedPlayers
+            };
+        }
+
+        function handleOnlineRoomSnapshot(data) {
+            onlineSession.hostUid = data.hostUid;
+
+            // 1. LOBBY STATE
+            if (data.status === 'lobby') {
+                document.getElementById('setup-screen').classList.remove('hidden');
+                document.getElementById('game-screen').classList.add('hidden');
+                document.getElementById('victory-screen').classList.add('hidden');
+                document.getElementById('online-entry-box').classList.add('hidden');
+                document.getElementById('online-lobby-box').classList.remove('hidden');
+
+                document.getElementById('lobby-room-code-display').textContent = data.roomCode;
+                document.getElementById('lobby-player-count').textContent = data.players.length;
+
+                const grid = document.getElementById('lobby-players-grid');
+                grid.innerHTML = data.players.map((p) => {
+                    const roleObj = ROLES[p.roleId] || ROLES.forensic;
+                    const isMe = p.uid === myUid;
+                    const isHost = p.uid === data.hostUid;
+                    return `
+                        <div class="p-3.5 rounded-2xl bg-slate-950/90 border ${isMe ? 'border-cyan-400/70' : 'border-slate-800'} flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">${roleObj.icon}</span>
+                                <div>
+                                    <div class="text-sm font-bold text-white flex items-center gap-1.5">
+                                        <span>${p.name}</span>
+                                        ${isMe ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">คุณ</span>' : ''}
+                                        ${isHost ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">หัวหน้าห้อง</span>' : ''}
+                                    </div>
+                                    <div class="text-xs text-slate-400">${roleObj.name} ${p.isAI ? '🤖' : ''}</div>
+                                </div>
+                            </div>
+                            <span class="text-xs text-emerald-400 font-semibold">พร้อม</span>
+                        </div>
+                    `;
+                }).join('');
+
+                const isHost = data.hostUid === myUid;
+                const hostControls = document.getElementById('lobby-host-controls');
+                const guestWait = document.getElementById('lobby-guest-wait');
+                if (isHost) {
+                    hostControls.classList.remove('hidden');
+                    guestWait.classList.add('hidden');
+                    document.getElementById('btn-add-online-bot').disabled = data.players.length >= 4;
+                    document.getElementById('btn-start-online-match').disabled = data.players.length < 2;
+                } else {
+                    hostControls.classList.add('hidden');
+                    guestWait.classList.remove('hidden');
+                }
+                return;
+            }
+
+            // Hydrate local gameState from Firestore room state
+            gameState.round = data.round;
+            gameState.maxRounds = data.maxRounds || 3;
+            gameState.turnCycle = data.turnCycle;
+            gameState.turnsInCurrentCycle = data.turnsInCurrentCycle;
+            gameState.currentPlayerIdx = data.currentPlayerIdx;
+            gameState.culprit = SUSPECTS.find(s => s.id === data.culpritId) || SUSPECTS[0];
+            gameState.publicClues = data.publicClues || [];
+            gameState.players = data.players.map((p, idx) => ({
+                id: idx,
+                uid: p.uid,
+                name: p.name,
+                isAI: p.isAI,
+                role: ROLES[p.roleId] || ROLES.forensic,
+                score: p.score || 0,
+                clues: p.clues || [],
+                eliminatedIds: new Set(p.eliminatedIds || []),
+                starredIds: new Set(p.starredIds || []),
+                skillUsed: !!p.skillUsed,
+                hasEventShield: !!p.hasEventShield
+            }));
+
+            // Update Case Info UI
+            const caseInfo = CASES[(gameState.round - 1) % CASES.length];
+            document.getElementById('case-code-label').textContent = caseInfo.code;
+            document.getElementById('case-title').textContent = caseInfo.title;
+            document.getElementById('case-desc').textContent = caseInfo.desc;
+
+            // 2. FINISHED STATE
+            if (data.status === 'finished') {
+                document.getElementById('round-result-modal').classList.add('hidden');
+                showFinalVictoryScreen();
+                return;
+            }
+
+            // 3. PLAYING STATE
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('header-game-stats').classList.remove('hidden');
+            document.getElementById('header-game-stats').classList.add('flex');
+            document.getElementById('header-room-pill').classList.remove('hidden');
+            document.getElementById('header-room-code').textContent = data.roomCode;
+            document.getElementById('header-rules-btn').classList.add('hidden');
+
+            // Reset accuseMode if it's no longer my turn
+            const activePlayer = getCurrentPlayer();
+            if (!activePlayer || activePlayer.uid !== myUid) {
+                gameState.accuseMode = false;
+            }
+
+            renderAllGameUI();
+
+            // Check synced Event Card popup
+            if (data.eventSeq && data.eventSeq > onlineSession.lastSeenEventSeq && data.lastEvent) {
+                onlineSession.lastSeenEventSeq = data.eventSeq;
+                displaySyncedEventCard(data.lastEvent);
+            }
+
+            // Check synced Round Result popup
+            if (data.roundResultSeq && data.roundResultSeq > onlineSession.lastSeenRoundResultSeq && data.lastRoundResult) {
+                onlineSession.lastSeenRoundResultSeq = data.roundResultSeq;
+                displaySyncedRoundResult(data.lastRoundResult);
+            }
+
+            // If active player is AI and I am Host, execute AI turn once
+            if (activePlayer && activePlayer.isAI && data.hostUid === myUid && (!data.lastRoundResult || data.lastRoundResult.round !== data.round)) {
+                const turnKey = `${data.round}_${data.turnCycle}_${data.turnsInCurrentCycle}_${data.currentPlayerIdx}`;
+                if (onlineSession.aiProcessingTurnKey !== turnKey) {
+                    onlineSession.aiProcessingTurnKey = turnKey;
+                    setTimeout(() => executeAITurn(activePlayer), 1300);
+                }
+            }
+        }
+
+        async function syncOnlineGameState(extraFields = {}) {
+            if (!onlineSession.active) return;
+            const serializedPlayers = gameState.players.map(p => ({
+                uid: p.uid,
+                name: p.name,
+                isAI: p.isAI,
+                roleId: p.role.id,
+                score: p.score,
+                clues: p.clues,
+                eliminatedIds: Array.from(p.eliminatedIds),
+                starredIds: Array.from(p.starredIds),
+                skillUsed: p.skillUsed,
+                hasEventShield: p.hasEventShield
+            }));
+
+            const updatePayload = {
+                round: gameState.round,
+                turnCycle: gameState.turnCycle,
+                turnsInCurrentCycle: gameState.turnsInCurrentCycle,
+                currentPlayerIdx: gameState.currentPlayerIdx,
+                culpritId: gameState.culprit.id,
+                publicClues: gameState.publicClues,
+                players: serializedPlayers,
+                ...extraFields
+            };
+
+            if (isLocalRoomFallback || !db) {
+                localRoomData = { ...localRoomData, ...updatePayload };
+                handleOnlineRoomSnapshot(localRoomData);
+                return;
+            }
+
+            await updateDoc(getRoomDocRef(onlineSession.roomCode), updatePayload);
+        }
+
+        function getViewingPlayer() {
+            if (onlineSession.active) {
+                return gameState.players.find(p => p.uid === myUid) || gameState.players[0];
+            }
+            return getCurrentPlayer();
+        }
+
+        function isMyTurn() {
+            const active = getCurrentPlayer();
+            if (!active) return false;
+            if (onlineSession.active) {
+                return active.uid === myUid && !active.isAI;
+            }
+            return !active.isAI;
+        }
+
+        // ==========================================
+        // 4. LOCAL SETUP CONTROLS
+        // ==========================================
+        function setPlayerCount(count) {
+            setupConfig.playerCount = count;
+            [2, 3, 4].forEach(n => {
+                const btn = document.getElementById(`btn-count-${n}`);
+                if (n === count) {
+                    btn.className = 'count-btn py-3 rounded-2xl font-bold text-sm border transition bg-cyan-500/20 border-cyan-400 text-cyan-300 shadow-lg shadow-cyan-500/10';
+                } else {
+                    btn.className = 'count-btn py-3 rounded-2xl font-bold text-sm border transition bg-slate-900/80 border-slate-700 text-slate-400 hover:border-slate-500';
+                }
+            });
+            renderPlayerSetupCards();
+        }
+
+        function togglePlayerAI(idx) {
+            setupConfig.players[idx].isAI = !setupConfig.players[idx].isAI;
+            if (setupConfig.players[idx].isAI) {
+                const botNames = ['บอท อัลฟ่า', 'บอท เบต้า', 'บอท แกมมา', 'บอท เดลต้า'];
+                setupConfig.players[idx].name = botNames[idx];
+            } else {
+                setupConfig.players[idx].name = `นักสืบ ${idx + 1}`;
+            }
+            renderPlayerSetupCards();
+        }
+
+        function updatePlayerName(idx, val) {
+            setupConfig.players[idx].name = val.trim() || `นักสืบ ${idx + 1}`;
+        }
+
+        function updatePlayerRole(idx, roleId) {
+            setupConfig.players[idx].role = roleId;
+            renderPlayerSetupCards();
+        }
+
+        function renderPlayerSetupCards() {
+            const container = document.getElementById('player-setup-list');
+            container.innerHTML = '';
+
+            for (let i = 0; i < setupConfig.playerCount; i++) {
+                const p = setupConfig.players[i];
+                const roleObj = ROLES[p.role];
+
+                const card = document.createElement('div');
+                card.className = 'p-4 rounded-2xl bg-slate-900/90 border border-slate-700/80 space-y-3';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-cyan-400 uppercase">ผู้เล่นคนที่ ${i + 1}</span>
+                        <button type="button" onclick="togglePlayerAI(${i})" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                            p.isAI
+                                ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'
+                                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                        }">
+                            ${p.isAI ? '🤖 บอท AI' : '👤 ผู้เล่นคน'}
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="text-[11px] text-slate-400 block mb-1">ชื่อนักสืบ</label>
+                            <input type="text" value="${p.name}" onchange="updatePlayerName(${i}, this.value)"
+                                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+                        </div>
+                        <div>
+                            <label class="text-[11px] text-slate-400 block mb-1">สายอาชีพ & สกิล</label>
+                            <select onchange="updatePlayerRole(${i}, this.value)"
+                                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+                                ${Object.values(ROLES).map(r => `
+                                    <option value="${r.id}" ${p.role === r.id ? 'selected' : ''}>${r.icon} ${r.name}</option>
+                                `).join('')}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="text-[11px] text-slate-400 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                        <strong class="text-slate-200">${roleObj.skillName}:</strong> ${roleObj.desc}
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        // ==========================================
+        // 5. LOCAL GAME START & CLUE GENERATION
+        // ==========================================
+        function startGame() {
+            onlineSession.active = false;
+            gameState.round = 1;
+            gameState.players = [];
+
+            for (let i = 0; i < setupConfig.playerCount; i++) {
+                const cfg = setupConfig.players[i];
+                gameState.players.push({
+                    id: i,
+                    uid: 'local_' + i,
+                    name: cfg.name,
+                    isAI: cfg.isAI,
+                    role: ROLES[cfg.role],
+                    score: 0,
+                    clues: [],
+                    eliminatedIds: new Set(),
+                    starredIds: new Set(),
+                    skillUsed: false,
+                    hasEventShield: false
+                });
+            }
+
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('header-game-stats').classList.remove('hidden');
+            document.getElementById('header-game-stats').classList.add('flex');
+            document.getElementById('header-room-pill').classList.add('hidden');
+            document.getElementById('header-rules-btn').classList.add('hidden');
+
+            startRound(1);
+        }
+
+        function startRound(roundNum) {
+            gameState.round = roundNum;
+            gameState.turnCycle = 1;
+            gameState.turnsInCurrentCycle = 0;
+            gameState.currentPlayerIdx = (roundNum - 1) % gameState.players.length;
+            gameState.culprit = SUSPECTS[Math.floor(Math.random() * SUSPECTS.length)];
+            gameState.publicClues = [];
+            gameState.accuseMode = false;
+            gameState.suspectFilter = 'ALL';
+
+            const caseInfo = CASES[(roundNum - 1) % CASES.length];
+            document.getElementById('case-code-label').textContent = caseInfo.code;
+            document.getElementById('case-title').textContent = caseInfo.title;
+            document.getElementById('case-desc').textContent = caseInfo.desc;
+
+            gameState.players.forEach(p => {
+                p.clues = [];
+                p.eliminatedIds = new Set();
+                p.starredIds = new Set();
+                p.skillUsed = false;
+                p.hasEventShield = false;
+                const startClue = generateNewClueForPlayer(p);
+                if (startClue) p.clues.push(startClue);
+            });
+
+            renderAllGameUI();
+            checkTurnStart();
+        }
+
+        function createClueObject(culprit, key, isPublic = false) {
+            const labels = {
+                gender: `เพศของคนร้ายคือ "${culprit.gender}"`,
+                hair: `คนร้ายมีผมสี "${culprit.hair}"`,
+                blood: `ผลตรวจ DNA พบกรุ๊ปเลือด "${culprit.blood}"`,
+                trait: `จุดเด่นของคนร้ายคือ "${culprit.trait}"`,
+                location: `พบเบาะแสคนร้ายล่าสุดที่ "${culprit.location}"`
+            };
+            return {
+                key,
+                value: culprit[key],
+                text: labels[key],
+                isPublic
+            };
+        }
+
+        function generateNewClueForPlayer(player) {
+            const allKeys = ['gender', 'hair', 'blood', 'trait', 'location'];
+            const knownKeys = new Set(player.clues.map(c => c.key));
+            const unknownKeys = allKeys.filter(k => !knownKeys.has(k));
+
+            if (unknownKeys.length > 0) {
+                const chosenKey = unknownKeys[Math.floor(Math.random() * unknownKeys.length)];
+                return createClueObject(gameState.culprit, chosenKey, false);
+            } else {
+                const innocents = SUSPECTS.filter(s => s.id !== gameState.culprit.id && !player.eliminatedIds.has(s.id));
+                if (innocents.length > 0) {
+                    const cleared = innocents[Math.floor(Math.random() * innocents.length)];
+                    player.eliminatedIds.add(cleared.id);
+                    return {
+                        key: 'alibi',
+                        value: cleared.id,
+                        text: `ยืนยันที่อยู่: "${cleared.name}" เป็นผู้บริสุทธิ์`,
+                        isPublic: false
+                    };
+                }
+                return {
+                    key: 'confirm',
+                    value: true,
+                    text: `ผลตรวจ DNA ยืนยัน 100% ตรงกับฐานข้อมูลหลักฐานทั้งหมดที่มี!`,
+                    isPublic: false
+                };
+            }
+        }
+
+        function eliminateRandomInnocents(player, culpritId, count) {
+            const candidates = SUSPECTS.filter(s => s.id !== culpritId && !player.eliminatedIds.has(s.id));
+            const shuffled = candidates.sort(() => Math.random() - 0.5);
+            const picked = shuffled.slice(0, count);
+            picked.forEach(s => player.eliminatedIds.add(s.id));
+            return picked.map(s => s.name);
+        }
+
+        function autoFilterByClues() {
+            const player = getViewingPlayer();
+            if (!player || player.isAI) return;
+
+            SUSPECTS.forEach(s => {
+                if (player.eliminatedIds.has(s.id)) return;
+                for (const clue of player.clues) {
+                    if (['gender', 'hair', 'blood', 'trait', 'location'].includes(clue.key)) {
+                        if (s[clue.key] !== clue.value) {
+                            player.eliminatedIds.add(s.id);
+                            player.starredIds.delete(s.id);
+                            break;
+                        }
+                    }
+                }
+            });
+
+            renderSuspectsGrid();
+            updateRemainingBadge();
+            if (onlineSession.active) syncOnlineGameState();
+        }
+
+        // ==========================================
+        // 6. TURN MANAGEMENT & ACTIONS
+        // ==========================================
+        function getCurrentPlayer() {
+            return gameState.players[gameState.currentPlayerIdx];
+        }
+
+        function checkTurnStart() {
+            if (onlineSession.active) return;
+
+            const player = getCurrentPlayer();
+            gameState.accuseMode = false;
+            renderAllGameUI();
+
+            if (player.isAI) {
+                setActionButtonsDisabled(true);
+                setTimeout(() => executeAITurn(player), 1100);
+            } else {
+                setActionButtonsDisabled(false);
+                const humanCount = gameState.players.filter(p => !p.isAI).length;
+                if (humanCount > 1) {
+                    showPrivacyModal(player);
+                }
+            }
+        }
+
+        function setActionButtonsDisabled(disabled) {
+            const player = getCurrentPlayer();
+            document.getElementById('btn-action-clue').disabled = disabled;
+            document.getElementById('btn-action-accuse').disabled = disabled;
+            document.getElementById('btn-action-skill').disabled = disabled || (player && player.skillUsed);
+        }
+
+        // Action 1: Investigate / Draw Clue
+        function actionDrawClue() {
+            if (!isMyTurn()) return;
+            const player = getCurrentPlayer();
+
+            const clue = generateNewClueForPlayer(player);
+            player.clues.push(clue);
+            renderAllGameUI();
+
+            showFeedbackModal(
+                '🧬',
+                'เก็บหลักฐาน DNA สำเร็จ!',
+                `คุณค้นพบเบาะแสใหม่: <strong class="text-cyan-300">"${clue.text}"</strong>`,
+                () => endPlayerTurn()
+            );
+        }
+
+        // Action 2: Use Detective Role Skill
+        function actionUseSkill() {
+            if (!isMyTurn()) return;
+            const player = getCurrentPlayer();
+            if (player.skillUsed) return;
+
+            player.skillUsed = true;
+            const roleId = player.role.id;
+            let title = `${player.role.icon} ใช้สกิล: ${player.role.skillName}`;
+            let msg = '';
+
+            if (roleId === 'forensic') {
+                const c1 = generateNewClueForPlayer(player);
+                player.clues.push(c1);
+                const c2 = generateNewClueForPlayer(player);
+                player.clues.push(c2);
+                msg = `สแกน DNA คู่ขนานสำเร็จ! ได้รับหลักฐาน 2 ข้อ:<br>• <span class="text-cyan-300">${c1.text}</span><br>• <span class="text-cyan-300">${c2.text}</span>`;
+            } else if (roleId === 'profiler') {
+                const names = eliminateRandomInnocents(player, gameState.culprit.id, 4);
+                msg = `วิเคราะห์โปรไฟล์พฤติกรรม! ตัดผู้บริสุทธิ์ออก 4 คน:<br><span class="text-purple-300 font-semibold">${names.join(', ')}</span>`;
+            } else if (roleId === 'hacker') {
+                const locClue = createClueObject(gameState.culprit, 'location', false);
+                const traitClue = createClueObject(gameState.culprit, 'trait', false);
+                if (!player.clues.some(c => c.text === locClue.text)) player.clues.push(locClue);
+                if (!player.clues.some(c => c.text === traitClue.text)) player.clues.push(traitClue);
+                msg = `แฮกกล้องวงจรปิดสำเร็จ! ได้ข้อมูล:<br>• <span class="text-emerald-300">${locClue.text}</span><br>• <span class="text-emerald-300">${traitClue.text}</span>`;
+            } else if (roleId === 'field') {
+                player.hasEventShield = true;
+                const c1 = generateNewClueForPlayer(player);
+                player.clues.push(c1);
+                msg = `เปิดใช้งานโล่ป้องกันการ์ดเหตุการณ์ในคดีนี้ พร้อมรับเบาะแส:<br>• <span class="text-amber-300">${c1.text}</span>`;
+            }
+
+            renderAllGameUI();
+            showFeedbackModal(player.role.icon, title, msg, () => endPlayerTurn());
+        }
+
+        // Action 3: Toggle Accuse Mode & Handle Accusation
+        function toggleAccuseMode() {
+            if (!isMyTurn()) return;
+            gameState.accuseMode = !gameState.accuseMode;
+            renderAllGameUI();
+        }
+
+        function handleSuspectClick(suspectId) {
+            const viewingPlayer = getViewingPlayer();
+            if (!viewingPlayer) return;
+
+            if (gameState.accuseMode && isMyTurn()) {
+                const suspect = SUSPECTS.find(s => s.id === suspectId);
+                processAccusation(getCurrentPlayer(), suspect);
+                return;
+            }
+
+            if (viewingPlayer.eliminatedIds.has(suspectId)) {
+                viewingPlayer.eliminatedIds.delete(suspectId);
+                viewingPlayer.starredIds.add(suspectId);
+            } else if (viewingPlayer.starredIds.has(suspectId)) {
+                viewingPlayer.starredIds.delete(suspectId);
+            } else {
+                viewingPlayer.eliminatedIds.add(suspectId);
+            }
+
+            renderSuspectsGrid();
+            updateRemainingBadge();
+            if (onlineSession.active) syncOnlineGameState();
+        }
+
+        async function processAccusation(player, suspect) {
+            gameState.accuseMode = false;
+
+            if (suspect.id === gameState.culprit.id) {
+                const bonus = gameState.turnCycle === 1 ? 1 : 0;
+                const totalEarned = 3 + bonus;
+                player.score += totalEarned;
+                renderAllGameUI();
+
+                if (onlineSession.active) {
+                    const resultPayload = {
+                        round: gameState.round,
+                        winnerName: player.name,
+                        winnerIcon: player.role.icon,
+                        culpritId: suspect.id,
+                        pointsEarned: totalEarned,
+                        bonus: bonus
+                    };
+                    await syncOnlineGameState({
+                        roundResultSeq: Date.now(),
+                        lastRoundResult: resultPayload
+                    });
+                } else {
+                    showRoundResultModal(player, suspect, totalEarned, bonus);
+                }
+            } else {
+                player.score = Math.max(0, player.score - 1);
+                player.eliminatedIds.add(suspect.id);
+                renderAllGameUI();
+
+                if (player.isAI) {
+                    await endPlayerTurn();
+                } else {
+                    showFeedbackModal(
+                        '❌',
+                        'ยื่นฟ้องผิดตัว!',
+                        `<strong>${suspect.name}</strong> ไม่ใช่คนร้ายตัวจริง! คุณถูกหัก <strong>-1 คะแนน</strong> และเสียเทิร์นนี้`,
+                        () => endPlayerTurn()
+                    );
+                }
+            }
+        }
+
+        async function endPlayerTurn() {
+            gameState.turnsInCurrentCycle++;
+
+            if (gameState.turnsInCurrentCycle >= gameState.players.length) {
+                gameState.turnsInCurrentCycle = 0;
+                gameState.turnCycle++;
+                gameState.currentPlayerIdx = (gameState.currentPlayerIdx + 1) % gameState.players.length;
+                await triggerEventCard();
+            } else {
+                gameState.currentPlayerIdx = (gameState.currentPlayerIdx + 1) % gameState.players.length;
+                if (onlineSession.active) {
+                    await syncOnlineGameState();
+                } else {
+                    checkTurnStart();
+                }
+            }
+        }
+
+        // ==========================================
+        // 7. BOT AI LOGIC
+        // ==========================================
+        async function executeAITurn(aiPlayer) {
+            const matchingSuspects = SUSPECTS.filter(s => {
+                if (aiPlayer.eliminatedIds.has(s.id)) return false;
+                for (const clue of aiPlayer.clues) {
+                    if (['gender', 'hair', 'blood', 'trait', 'location'].includes(clue.key)) {
+                        if (s[clue.key] !== clue.value) return false;
+                    }
+                }
+                return true;
+            });
+
+            if (matchingSuspects.length <= 2) {
+                const target = matchingSuspects[Math.floor(Math.random() * matchingSuspects.length)] || gameState.culprit;
+                await processAccusation(aiPlayer, target);
+                return;
+            }
+
+            if (!aiPlayer.skillUsed && Math.random() < 0.65) {
+                aiPlayer.skillUsed = true;
+                const roleId = aiPlayer.role.id;
+                if (roleId === 'forensic') {
+                    aiPlayer.clues.push(generateNewClueForPlayer(aiPlayer));
+                    aiPlayer.clues.push(generateNewClueForPlayer(aiPlayer));
+                } else if (roleId === 'profiler') {
+                    eliminateRandomInnocents(aiPlayer, gameState.culprit.id, 4);
+                } else if (roleId === 'hacker') {
+                    aiPlayer.clues.push(createClueObject(gameState.culprit, 'location', false));
+                    aiPlayer.clues.push(createClueObject(gameState.culprit, 'trait', false));
+                } else if (roleId === 'field') {
+                    aiPlayer.hasEventShield = true;
+                    aiPlayer.clues.push(generateNewClueForPlayer(aiPlayer));
+                }
+            } else {
+                aiPlayer.clues.push(generateNewClueForPlayer(aiPlayer));
+            }
+
+            renderAllGameUI();
+            await endPlayerTurn();
+        }
+
+        // ==========================================
+        // 8. EVENT CARDS & MODALS
+        // ==========================================
+        async function triggerEventCard() {
+            const ev = EVENT_CARDS[Math.floor(Math.random() * EVENT_CARDS.length)];
+            ev.apply(gameState);
+            renderAllGameUI();
+
+            if (onlineSession.active) {
+                await syncOnlineGameState({
+                    eventSeq: Date.now(),
+                    lastEvent: {
+                        type: ev.type,
+                        icon: ev.icon,
+                        title: ev.title,
+                        desc: ev.desc
+                    }
+                });
+            } else {
+                displaySyncedEventCard(ev);
+            }
+        }
+
+        function displaySyncedEventCard(ev) {
+            const box = document.getElementById('event-card-box');
+            box.className = `glass-panel max-w-md w-full rounded-3xl p-7 text-center border-2 shadow-2xl animate-pop ${
+                ev.type === 'positive' ? 'border-emerald-400' : 'border-rose-500'
+            }`;
+
+            document.getElementById('event-icon').textContent = ev.icon;
+            document.getElementById('event-title').textContent = ev.title;
+            document.getElementById('event-desc').textContent = ev.desc;
+            document.getElementById('event-modal').classList.remove('hidden');
+        }
+
+        function closeEventModal() {
+            document.getElementById('event-modal').classList.add('hidden');
+            if (!onlineSession.active) {
+                checkTurnStart();
+            }
+        }
+
+        function showPrivacyModal(player) {
+            document.getElementById('privacy-player-name').textContent = `ส่งเครื่องให้: ${player.role.icon} ${player.name}`;
+            document.getElementById('privacy-modal').classList.remove('hidden');
+        }
+
+        function confirmPrivacyTurn() {
+            document.getElementById('privacy-modal').classList.add('hidden');
+        }
+
+        function showFeedbackModal(icon, title, bodyHtml, callback) {
+            document.getElementById('feedback-icon').textContent = icon;
+            document.getElementById('feedback-title').textContent = title;
+            document.getElementById('feedback-body').innerHTML = bodyHtml;
+            gameState.pendingFeedbackCallback = callback;
+            document.getElementById('feedback-modal').classList.remove('hidden');
+        }
+
+        function closeFeedbackModal() {
+            document.getElementById('feedback-modal').classList.add('hidden');
+            if (typeof gameState.pendingFeedbackCallback === 'function') {
+                const cb = gameState.pendingFeedbackCallback;
+                gameState.pendingFeedbackCallback = null;
+                cb();
+            }
+        }
+
+        function showRoundResultModal(winner, culprit, pointsEarned, bonus) {
+            displaySyncedRoundResult({
+                winnerName: winner.name,
+                winnerIcon: winner.role.icon,
+                culpritId: culprit.id,
+                pointsEarned,
+                bonus
+            });
+        }
+
+        function displaySyncedRoundResult(res) {
+            const culprit = SUSPECTS.find(s => s.id === res.culpritId) || gameState.culprit;
+            document.getElementById('round-result-title').textContent = `${res.winnerIcon} ${res.winnerName} ปิดคดีสำเร็จ!`;
+            document.getElementById('round-result-subtitle').textContent = res.bonus > 0
+                ? `ได้รับ +3 คะแนนหลัก และ +1 โบนัสปิดคดีไว (รวม +${res.pointsEarned} แต้ม)`
+                : `ได้รับ +${res.pointsEarned} คะแนนในคดีนี้`;
+
+            document.getElementById('revealed-culprit-card').innerHTML = `
+                <div class="flex items-center gap-3.5">
+                    <div class="w-16 h-16 rounded-2xl bg-slate-800 flex items-center justify-center overflow-hidden border border-rose-500/40 shrink-0">
+                        ${generateSuspectAvatarSVG(culprit)}
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">คนร้ายตัวจริง</span>
+                        <h4 class="text-lg font-extrabold text-white mt-0.5">${culprit.name}</h4>
+                        <p class="text-xs text-slate-400">${culprit.job} • เพศ${culprit.gender}</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 mt-3 pt-3 border-t border-slate-800 text-xs text-slate-300">
+                    <div>🧬 กรุ๊ปเลือด: <strong class="text-cyan-400">${culprit.blood}</strong></div>
+                    <div>💇 สีผม: <strong class="text-amber-300">${culprit.hair}</strong></div>
+                    <div>✨ จุดเด่น: <strong>${culprit.trait}</strong></div>
+                    <div>📍 สถานที่: <strong>${culprit.location}</strong></div>
+                </div>
+            `;
+
+            const btnNext = document.getElementById('btn-next-round');
+            if (onlineSession.active && onlineSession.hostUid !== myUid) {
+                btnNext.disabled = true;
+                btnNext.textContent = '⏳ รอหัวหน้าห้องกดเริ่มคดีถัดไป...';
+            } else {
+                btnNext.disabled = false;
+                btnNext.textContent = gameState.round < gameState.maxRounds
+                    ? `เข้าสู่คดีที่ ${gameState.round + 1} / ${gameState.maxRounds} ➡️`
+                    : 'ดูสรุปผลคะแนนผู้ชนะ 🏆';
+            }
+
+            document.getElementById('round-result-modal').classList.remove('hidden');
+        }
+
+        async function proceedAfterRoundResult() {
+            if (onlineSession.active) {
+                if (onlineSession.hostUid !== myUid) return;
+                document.getElementById('round-result-modal').classList.add('hidden');
+                if (isLocalRoomFallback || !db) {
+                    if (gameState.round < gameState.maxRounds) {
+                        const nextPayload = buildNewRoundPayload(gameState.round + 1, gameState.players, false);
+                        localRoomData = { ...localRoomData, lastRoundResult: null, ...nextPayload };
+                    } else {
+                        localRoomData = { ...localRoomData, status: 'finished', lastRoundResult: null };
+                    }
+                    handleOnlineRoomSnapshot(localRoomData);
+                    return;
+                }
+                const ref = getRoomDocRef(onlineSession.roomCode);
+                if (gameState.round < gameState.maxRounds) {
+                    const nextPayload = buildNewRoundPayload(gameState.round + 1, gameState.players, false);
+                    await updateDoc(ref, {
+                        lastRoundResult: null,
+                        ...nextPayload
+                    });
+                } else {
+                    await updateDoc(ref, {
+                        status: 'finished',
+                        lastRoundResult: null
+                    });
+                }
+                return;
+            }
+
+            document.getElementById('round-result-modal').classList.add('hidden');
+            if (gameState.round < gameState.maxRounds) {
+                startRound(gameState.round + 1);
+            } else {
+                showFinalVictoryScreen();
+            }
+        }
+
+        function showFinalVictoryScreen() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('header-game-stats').classList.add('hidden');
+            document.getElementById('victory-screen').classList.remove('hidden');
+
+            const btnPlayAgain = document.getElementById('btn-play-again');
+            if (onlineSession.active && onlineSession.hostUid !== myUid) {
+                btnPlayAgain.disabled = true;
+                btnPlayAgain.textContent = '⏳ รอหัวหน้าห้องเริ่มเกมใหม่...';
+            } else {
+                btnPlayAgain.disabled = false;
+                btnPlayAgain.textContent = onlineSession.active ? '🔄 เล่นใหม่ในห้องเดิมอีกครั้ง' : '🔄 เล่นใหม่อีกครั้ง';
+            }
+
+            const sorted = [...gameState.players].sort((a, b) => b.score - a.score);
+            const topWinner = sorted[0];
+            document.getElementById('winner-headline').textContent = `ผู้ชนะคือ ${topWinner.role.icon} ${topWinner.name}!`;
+
+            const medals = ['🥇', '🥈', '🥉', '🎖️'];
+            document.getElementById('final-leaderboard').innerHTML = sorted.map((p, idx) => `
+                <div class="p-4 rounded-2xl flex items-center justify-between border ${
+                    idx === 0
+                        ? 'bg-gradient-to-r from-amber-500/20 to-yellow-500/10 border-amber-400/60 shadow-lg'
+                        : 'bg-slate-900/90 border-slate-800'
+                }">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${medals[idx] || '🏅'}</span>
+                        <div>
+                            <div class="font-extrabold text-white text-base">${p.role.icon} ${p.name}</div>
+                            <div class="text-xs text-slate-400">${p.role.name}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-2xl font-black ${idx === 0 ? 'text-amber-300' : 'text-cyan-400'}">${p.score}</span>
+                        <span class="text-xs text-slate-400 block">คะแนน</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function handlePlayAgainClick() {
+            if (onlineSession.active) {
+                if (onlineSession.hostUid !== myUid) return;
+                if (isLocalRoomFallback || !db) {
+                    const payload = buildNewRoundPayload(1, gameState.players, true);
+                    localRoomData = {
+                        ...localRoomData,
+                        status: 'playing',
+                        eventSeq: 0,
+                        lastEvent: null,
+                        roundResultSeq: 0,
+                        lastRoundResult: null,
+                        ...payload
+                    };
+                    handleOnlineRoomSnapshot(localRoomData);
+                    return;
+                }
+                const ref = getRoomDocRef(onlineSession.roomCode);
+                const payload = buildNewRoundPayload(1, gameState.players, true);
+                await updateDoc(ref, {
+                    status: 'playing',
+                    eventSeq: 0,
+                    lastEvent: null,
+                    roundResultSeq: 0,
+                    lastRoundResult: null,
+                    ...payload
+                });
+                return;
+            }
+            resetToSetup();
+        }
+
+        function resetToSetup() {
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('header-rules-btn').classList.remove('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+        }
+
+        function toggleRulesModal() {
+            document.getElementById('rules-modal').classList.toggle('hidden');
+        }
+
+        // ==========================================
+        // 9. UI RENDERING HELPERS
+        // ==========================================
+        function renderAllGameUI() {
+            const activePlayer = getCurrentPlayer();
+            const viewingPlayer = getViewingPlayer();
+            const myTurnNow = isMyTurn();
+
+            document.getElementById('header-round-badge').textContent = `${gameState.round} / ${gameState.maxRounds}`;
+            document.getElementById('header-cycle-badge').textContent = `รอบที่ ${gameState.turnCycle} (${gameState.turnsInCurrentCycle}/${gameState.players.length} คน)`;
+
+            // Scoreboard
+            const sb = document.getElementById('scoreboard-container');
+            sb.innerHTML = gameState.players.map((p, idx) => {
+                const isActive = idx === gameState.currentPlayerIdx;
+                const isMe = onlineSession.active && p.uid === myUid;
+                return `
+                    <div class="p-3 rounded-2xl border transition flex flex-col justify-between ${
+                        isActive
+                            ? 'bg-cyan-950/50 border-cyan-400 glow-cyan'
+                            : 'glass-panel border-slate-800/90 opacity-85'
+                    }">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-lg">${p.role.icon}</span>
+                            <span class="text-lg font-black ${isActive ? 'text-cyan-300' : 'text-white'}">${p.score} <span class="text-[10px] font-normal text-slate-400">แต้ม</span></span>
+                        </div>
+                        <div class="mt-1">
+                            <div class="text-xs sm:text-sm font-bold text-white truncate">
+                                ${p.name} ${isMe ? '(คุณ)' : ''} ${p.hasEventShield ? '🛡️' : ''}
+                            </div>
+                            <div class="text-[10px] text-slate-400 truncate">${p.role.name}</div>
+                        </div>
+                        <div class="mt-2 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px]">
+                            <span class="text-slate-400">เบาะแส: <strong class="text-cyan-400">${p.clues.length}</strong></span>
+                            <span class="${p.skillUsed ? 'text-slate-500 line-through' : 'text-emerald-400 font-semibold'}">
+                                ${p.skillUsed ? 'ใช้สกิลแล้ว' : 'สกิลพร้อม'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Active Player Deck & Turn Indicator
+            const turnBadge = document.getElementById('active-turn-badge');
+            if (myTurnNow) {
+                turnBadge.textContent = '🟢 ตาเดินของคุณ!';
+                turnBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            } else {
+                turnBadge.textContent = activePlayer.isAI ? '🤖 บอทกำลังวิเคราะห์...' : `⏳ รอตาเดินของ ${activePlayer.name}`;
+                turnBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+            }
+
+            document.getElementById('active-player-avatar').textContent = activePlayer.role.icon;
+            document.getElementById('active-player-name').textContent = `${activePlayer.name} ${activePlayer.isAI ? '(AI)' : ''}`;
+            document.getElementById('active-player-role').textContent = `${activePlayer.role.name} • สกิล: ${activePlayer.role.skillName}`;
+
+            document.getElementById('btn-action-clue').disabled = !myTurnNow;
+            document.getElementById('btn-action-accuse').disabled = !myTurnNow;
+            document.getElementById('btn-action-skill').disabled = !myTurnNow || activePlayer.skillUsed;
+
+            const accuseBanner = document.getElementById('accuse-mode-banner');
+            if (gameState.accuseMode && myTurnNow) accuseBanner.classList.remove('hidden');
+            else accuseBanner.classList.add('hidden');
+
+            document.getElementById('notebook-owner-label').textContent = `🗂️ สมุดบันทึกหลักฐานลับของ ${viewingPlayer.name}:`;
+            document.getElementById('private-clue-count').textContent = `${viewingPlayer.clues.length} ข้อ`;
+            const cluesContainer = document.getElementById('private-clues-container');
+            if (!onlineSession.active && viewingPlayer.isAI) {
+                cluesContainer.innerHTML = `<span class="text-xs text-indigo-300 italic">🤖 บอท AI กำลังวิเคราะห์ฐานข้อมูลพันธุกรรม...</span>`;
+            } else if (viewingPlayer.clues.length === 0) {
+                cluesContainer.innerHTML = `<span class="text-xs text-slate-500 italic">ยังไม่มีเบาะแสส่วนตัว กดปุ่ม "เก็บหลักฐาน DNA" เพื่อเริ่มสืบสวน...</span>`;
+            } else {
+                cluesContainer.innerHTML = viewingPlayer.clues.map(c => `
+                    <span class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 ${
+                        c.isPublic
+                            ? 'bg-amber-500/20 border border-amber-500/40 text-amber-200'
+                            : 'bg-cyan-500/15 border border-cyan-500/40 text-cyan-200'
+                    }">
+                        <span>${c.isPublic ? '📢' : '🧬'}</span>
+                        <span>${c.text}</span>
+                    </span>
+                `).join('');
+            }
+
+            renderSuspectsGrid();
+            updateRemainingBadge();
+        }
+
+        function setSuspectFilter(filterType) {
+            gameState.suspectFilter = filterType;
+            ['ALL', 'ACTIVE', 'STARRED'].forEach(f => {
+                const btn = document.getElementById(`filter-${f.toLowerCase()}`);
+                if (f === filterType) {
+                    btn.className = 'px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold transition';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold transition';
+                }
+            });
+            renderSuspectsGrid();
+        }
+
+        function updateRemainingBadge() {
+            const player = getViewingPlayer();
+            if (!player) return;
+            const remaining = SUSPECTS.length - player.eliminatedIds.size;
+            document.getElementById('remaining-suspects-badge').textContent = `เหลือผู้ต้องสงสัย: ${remaining} คน`;
+        }
+
+        function renderSuspectsGrid() {
+            const grid = document.getElementById('suspects-grid');
+            const player = getViewingPlayer();
+            if (!player) return;
+
+            const filtered = SUSPECTS.filter(s => {
+                if (gameState.suspectFilter === 'ACTIVE') return !player.eliminatedIds.has(s.id);
+                if (gameState.suspectFilter === 'STARRED') return player.starredIds.has(s.id);
+                return true;
+            });
+
+            grid.innerHTML = filtered.map(s => {
+                const isEliminated = player.eliminatedIds.has(s.id);
+                const isStarred = player.starredIds.has(s.id);
+
+                let cardStyle = 'bg-slate-900/90 border-slate-800 hover:border-cyan-400/60';
+                if (gameState.accuseMode && isMyTurn()) {
+                    cardStyle = 'bg-rose-950/30 border-rose-500/70 hover:bg-rose-900/50 hover:scale-[1.03] cursor-pointer';
+                } else if (isEliminated) {
+                    cardStyle = 'bg-slate-950/60 border-slate-900 opacity-45 grayscale';
+                } else if (isStarred) {
+                    cardStyle = 'bg-amber-950/30 border-amber-400/80 shadow-lg shadow-amber-500/10';
+                }
+
+                return `
+                    <div onclick="handleSuspectClick(${s.id})" class="relative rounded-2xl p-3 border transition-all duration-200 cursor-pointer select-none flex flex-col justify-between ${cardStyle}">
+                        ${isEliminated ? `
+                            <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                                <span class="text-5xl font-black text-rose-500/70 drop-shadow">✕</span>
+                            </div>
+                        ` : ''}
+
+                        ${isStarred && !isEliminated ? `
+                            <div class="absolute top-2 right-2 text-sm z-10">⭐</div>
+                        ` : ''}
+
+                        <div>
+                            <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-800/90 border border-slate-700/80 flex items-center justify-center overflow-hidden mb-2">
+                                ${generateSuspectAvatarSVG(s)}
+                            </div>
+
+                            <div class="text-center">
+                                <h4 class="text-xs sm:text-sm font-bold text-white truncate">${s.name}</h4>
+                                <p class="text-[10px] text-slate-400 truncate">${s.job}</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-2.5 pt-2 border-t border-slate-800/90 space-y-1 text-[10px]">
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-500">เพศ/ผม:</span>
+                                <span class="text-slate-200 font-medium">${s.gender} • ${s.hair}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-500">กรุ๊ปเลือด:</span>
+                                <span class="px-1.5 py-0.2 rounded bg-cyan-500/15 text-cyan-300 font-bold">${s.blood}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-500">จุดเด่น:</span>
+                                <span class="text-slate-300 truncate max-w-[85px]" title="${s.trait}">${s.trait}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-500">สถานที่:</span>
+                                <span class="text-indigo-300 font-medium truncate max-w-[85px]">${s.location}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function generateSuspectAvatarSVG(s) {
+            const isFemale = s.gender === 'หญิง';
+            const hasGlasses = s.trait === 'สวมแว่นตา';
+            const hasHat = s.trait === 'สวมหมวก';
+            const hasBeard = s.trait === 'ไว้หนวดเครา';
+            const hasScar = s.trait === 'มีรอยแผลเป็น';
+            const hasNecklace = s.trait === 'สวมสร้อยคอ';
+
+            return `
+                <svg viewBox="0 0 80 80" class="w-full h-full">
+                    <rect width="80" height="80" fill="#1e293b"/>
+                    ${isFemale ? `<path d="M18 35 Q18 15 40 15 Q62 15 62 35 L65 65 L15 65 Z" fill="${s.hairHex}"/>` : ''}
+                    <path d="M16 78 C16 58, 64 58, 64 78 Z" fill="#334155"/>
+                    ${hasNecklace ? `<path d="M30 62 Q40 72 50 62" stroke="#facc15" stroke-width="2.5" fill="none"/><circle cx="40" cy="67" r="2.5" fill="#38bdf8"/>` : ''}
+                    <rect x="34" y="48" width="12" height="12" rx="4" fill="${s.skin}"/>
+                    <ellipse cx="40" cy="36" rx="15" ry="18" fill="${s.skin}"/>
+                    <path d="M24 32 Q25 14 40 14 Q55 14 56 32 Q50 22 40 23 Q30 22 24 32 Z" fill="${s.hairHex}"/>
+                    ${hasHat ? `<rect x="18" y="18" width="44" height="5" rx="2" fill="#475569"/><path d="M25 18 L28 7 L52 7 L55 18 Z" fill="#64748b"/>` : ''}
+                    <circle cx="34" cy="35" r="2" fill="#0f172a"/>
+                    <circle cx="46" cy="35" r="2" fill="#0f172a"/>
+                    ${hasGlasses ? `
+                        <rect x="28" y="31" width="10" height="8" rx="2" stroke="#38bdf8" stroke-width="1.8" fill="rgba(56,189,248,0.15)"/>
+                        <rect x="42" y="31" width="10" height="8" rx="2" stroke="#38bdf8" stroke-width="1.8" fill="rgba(56,189,248,0.15)"/>
+                        <line x1="38" y1="35" x2="42" y2="35" stroke="#38bdf8" stroke-width="1.8"/>
+                    ` : ''}
+                    ${hasScar ? `<line x1="47" y1="39" x2="52" y2="45" stroke="#e11d48" stroke-width="1.8" stroke-linecap="round"/>` : ''}
+                    ${hasBeard ? `<path d="M27 41 Q40 56 53 41 Q49 48 40 48 Q31 48 27 41 Z" fill="${s.hairHex}"/>` : ''}
+                    <path d="M36 45 Q40 48 44 45" stroke="#7c2d12" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                </svg>
+            `;
+        }
+
+        // Expose functions to global window for inline HTML onclick handlers
+        Object.assign(window, {
+            switchSetupMode,
+            updateOnlineRolePreview,
+            createOnlineRoom,
+            joinOnlineRoom,
+            leaveOnlineRoom,
+            copyRoomCode,
+            addBotToOnlineLobby,
+            startOnlineMatch,
+            setPlayerCount,
+            togglePlayerAI,
+            updatePlayerName,
+            updatePlayerRole,
+            startGame,
+            actionDrawClue,
+            actionUseSkill,
+            toggleAccuseMode,
+            handleSuspectClick,
+            autoFilterByClues,
+            setSuspectFilter,
+            confirmPrivacyTurn,
+            closeEventModal,
+            proceedAfterRoundResult,
+            closeFeedbackModal,
+            toggleRulesModal,
+            handlePlayAgainClick,
+            resetToSetup
+        });
+
+        // Boot up on load
+        window.onload = async function() {
+            initSetupScreen();
+            await initFirebase();
+        };
+    </script>
+</body>
+</html>
