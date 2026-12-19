@@ -116,8 +116,8 @@
                 <div id="online-setup-panel" class="space-y-6">
                     <!-- Step 1: Online Profile & Role (Shown before joining/creating room) -->
                     <div id="online-entry-box" class="space-y-5">
-                        <div class="p-3.5 rounded-2xl bg-amber-950/50 border border-amber-500/40 text-amber-200 text-xs leading-relaxed">
-                            <strong class="text-amber-300">ℹ️ หมายเหตุสำหรับการเล่นข้ามเครื่อง:</strong> หน้าต่างพรีวิวนี้ทำงานแบบออฟไลน์ในเครื่องเดียว หากต้องการเล่นออนไลน์คนละเครื่องกับเพื่อนแบบสดๆ ต้องนำไฟล์ <code>dna_detective.html</code> ไปวางบนเว็บโฮสต์ (เช่น GitHub Pages / Netlify / Vercel) ที่เชื่อมฐานข้อมูลเรียลไทม์ครับ — ตอนนี้คุณสามารถกด <strong>"สร้างห้องใหม่"</strong> เพื่อเล่นกับบอท AI หรือสลับไปแท็บ <strong>"เล่นเครื่องเดียว / แข่งบอท"</strong> เพื่อผลัดกันเล่นกับเพื่อนได้เลย!
+                        <div class="p-3.5 rounded-2xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-200 text-xs leading-relaxed">
+                            <strong class="text-emerald-300">🟢 เชื่อมต่อระบบออนไลน์เรียบร้อย:</strong> สามารถสร้างห้องส่งรหัสให้เพื่อนกดเข้าร่วมจากมือถือ แท็บเล็ต หรือคอมพิวเตอร์คนละเครื่องเพื่อเล่นแบบเรียลไทม์ได้เลยครับ!
                         </div>
                         <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-700/80 space-y-4">
                             <div class="flex items-center justify-between">
@@ -524,7 +524,16 @@
         // ==========================================
         // 0. FIREBASE INITIALIZATION & AUTH
         // ==========================================
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dna-detective-default';
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dna-detective';
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyCHxIr_0xvmrPaKh3exasykXHmMBfrNJ2k",
+            authDomain: "dna-detective.firebaseapp.com",
+            projectId: "dna-detective",
+            storageBucket: "dna-detective.firebasestorage.app",
+            messagingSenderId: "348989361406",
+            appId: "1:348989361406:web:5f786ef4d266fc69d769af",
+            measurementId: "G-83G8MLHPBT"
+        };
         let db = null;
         let auth = null;
         let myUid = null;
@@ -535,10 +544,9 @@
         async function initFirebase() {
             const badge = document.getElementById('online-conn-badge');
             try {
-                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    throw new Error('Offline mode');
-                }
-                const firebaseConfig = JSON.parse(__firebase_config);
+                const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+                    ? JSON.parse(__firebase_config)
+                    : DEFAULT_FIREBASE_CONFIG;
                 const app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
